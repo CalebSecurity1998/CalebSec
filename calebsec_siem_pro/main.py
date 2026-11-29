@@ -849,3 +849,5 @@ async def export_alerts(admin: str = Depends(protected_admin_action)):
             "Content-Disposition": "attachment; filename=calebsec_alerts.csv"
         }
     )
+
+app.include_router(__import__('calebsec_threat_intel').build_router(templates, require_admin_session, protected_admin_action, get_csrf_token, validate_csrf_token))
