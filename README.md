@@ -598,6 +598,153 @@ See `README_INSTALL.md` in the pack for additional details.
 
 ---
 
+# Email Header Analysis & Phishing Investigation
+
+CalebSec offers an optional **Email Header Analysis v1.0 module** that extends the existing SIEM platform with email security analysis, phishing investigation, IOC extraction, and SOC incident response capabilities.
+
+## Purpose
+
+The Email Header Analysis module simulates how SOC analysts investigate suspicious emails, identify potential sender impersonation, review email authentication results, and escalate potential phishing incidents through existing security operations workflows.
+
+## Capabilities
+
+| Feature | Description |
+| --- | --- |
+| Email Header Parsing | Extracts and normalizes raw email headers |
+| EML File Support | Supports uploaded `.eml` and `.txt` files |
+| SPF Analysis | Examines reported Sender Policy Framework results |
+| DKIM Analysis | Examines reported DomainKeys Identified Mail results |
+| DMARC Analysis | Examines reported DMARC authentication results |
+| Spoofing Detection | Identifies suspicious sender address mismatches |
+| IP Extraction | Extracts IPv4 and IPv6 indicators |
+| Relay Analysis | Reconstructs the reported email delivery path |
+| IOC Enrichment | Matches indicators against a configurable local blocklist |
+| Risk Scoring | Calculates a heuristic threat score from detected indicators |
+| Investigation History | Stores investigation results in SQLite |
+| SOC Alerts | Allows analysts to escalate suspicious emails |
+| Case Management | Creates investigation cases |
+| JSON Export | Exports investigation results |
+| Audit Logging | Records security investigation actions |
+
+## Threat Risk Classification
+
+| Risk Score | Severity |
+| --- | --- |
+| 0–19 | Informational |
+| 20–39 | Low |
+| 40–59 | Medium |
+| 60–79 | High |
+| 80–100 | Critical |
+
+Risk scores are heuristic indicators intended to support analyst decision-making, not definitive determinations of malicious activity.
+
+## MITRE ATT&CK Integration
+
+The module supports mapping potential phishing activity to:
+
+- **T1566 – Phishing**
+
+Suspicious email findings can be escalated into SOC alerts and investigation cases for further analysis.
+
+## Investigation Workflow
+
+1. Paste raw email headers or upload an email file.
+2. Parse and normalize email header information.
+3. Examine SPF, DKIM, and DMARC authentication results.
+4. Identify suspicious sender address mismatches.
+5. Extract IP addresses and domain indicators.
+6. Compare indicators against the local IOC blocklist.
+7. Calculate a threat risk score.
+8. Store the investigation in SQLite.
+9. Escalate suspicious findings into SOC alerts or cases.
+10. Export investigation results when required.
+
+## Installation
+
+Download and extract `CalebSec_Email_Analysis_v1.0.zip`.
+
+Back up the existing CalebSec repository and SQLite database before installing.
+
+Run the included installer:
+
+```bash
+python3 install.py /path/to/CalebSec
+```
+
+Restart the CalebSec application:
+
+```bash
+cd CalebSec/calebsec_siem_pro
+uvicorn main:app --reload
+```
+
+Sign in as an administrator and navigate to:
+
+```text
+http://127.0.0.1:8000/email-analysis
+```
+
+The installer adds the module files, registers the FastAPI router, attempts to update dashboard navigation, and backs up modified application files.
+
+No additional runtime dependencies are required beyond the existing supported FastAPI environment.
+
+## Configuration
+
+The module supports the following optional environment variables:
+
+| Environment Variable | Purpose |
+| --- | --- |
+| `EMAIL_BLOCKLIST` | Comma-separated IP addresses and domains used for local IOC matching |
+| `EMAIL_TRUSTED_AUTHSERV_IDS` | Authentication service identifiers for controlled, independently trusted email sources |
+
+Authentication service identifiers should remain unset when analyzing arbitrary or untrusted email headers.
+
+## Security Controls
+
+- Admin session authentication
+- CSRF protection
+- Input size restrictions
+- Analyst-controlled alert escalation
+- Duplicate alert and case prevention
+- SQLite-backed investigation records
+- Audit logging
+- Untrusted authentication header handling
+
+Email metadata may contain personally identifiable information. Investigation records should be protected through appropriate access controls and retention policies.
+
+## Testing
+
+Run the included automated tests:
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+The module includes parser and integration tests covering authentication results, IP extraction, database operations, installer behavior, and security controls.
+
+## Current Limitations
+
+- Email authentication results are analyzed rather than independently verified.
+- Email headers may contain forged authentication or routing information.
+- IOC enrichment currently uses a local blocklist.
+- Risk scores are heuristic and may produce false positives.
+- Live DNS verification and external reputation APIs are not currently included.
+- The module does not automatically quarantine or delete suspicious emails.
+- The module is intended for educational, portfolio, and SOC lab environments.
+
+## Future Enhancements
+
+- VirusTotal API integration
+- AbuseIPDB API integration
+- Spamhaus reputation lookups
+- Live DNS record analysis
+- Independent email authentication verification
+- DMARC domain alignment analysis
+- PDF investigation reports
+- Configurable automated SOC alert generation
+- Microsoft 365 and Google Workspace ingestion
+
+
 # Disclaimer
 
 This project is for educational and portfolio purposes only. It is not intended to replace production-grade SIEM, SOAR, EDR, or threat intelligence platforms.
