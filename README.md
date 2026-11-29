@@ -180,6 +180,7 @@ http://127.0.0.1:8000
 /mitre            MITRE & training
 /soc-triage       SOC alert triage
 /threat-intel     Threat intelligence lookup
+/email-analysis   Email header investigations (admin)
 ```
 
 ---
@@ -600,7 +601,7 @@ See `README_INSTALL.md` in the pack for additional details.
 
 # Email Header Analysis & Phishing Investigation
 
-CalebSec offers an optional **Email Header Analysis v1.0 module** that extends the existing SIEM platform with email security analysis, phishing investigation, IOC extraction, and SOC incident response capabilities.
+CalebSec offers an integrated **Email Header Analysis module** that extends the existing SIEM platform with email security analysis, phishing investigation, IOC extraction, and SOC incident response capabilities.
 
 ## Purpose
 
@@ -659,34 +660,9 @@ Suspicious email findings can be escalated into SOC alerts and investigation cas
 9. Escalate suspicious findings into SOC alerts or cases.
 10. Export investigation results when required.
 
-## Installation
+## Open Email Headers
 
-Download and extract `CalebSec_Email_Analysis_v1.0.zip`.
-
-Back up the existing CalebSec repository and SQLite database before installing.
-
-Run the included installer:
-
-```bash
-python3 install.py /path/to/CalebSec
-```
-
-Restart the CalebSec application:
-
-```bash
-cd CalebSec/calebsec_siem_pro
-uvicorn main:app --reload
-```
-
-Sign in as an administrator and navigate to:
-
-```text
-http://127.0.0.1:8000/email-analysis
-```
-
-The installer adds the module files, registers the FastAPI router, attempts to update dashboard navigation, and backs up modified application files.
-
-No additional runtime dependencies are required beyond the existing supported FastAPI environment.
+Start CalebSec using the normal local setup, sign in as an administrator, and choose **Email Headers** in the dashboard navigation. Use [the sample message](sample_logs/email_header_example.eml) to try the workflow. The app creates the investigation table in the existing SIEM SQLite database at startup.
 
 ## Configuration
 
@@ -694,6 +670,7 @@ The module supports the following optional environment variables:
 
 | Environment Variable | Purpose |
 | --- | --- |
+| `SIEM_DB_PATH` | Optional path to the shared SQLite database. Defaults to `siem.db` in the app working directory |
 | `EMAIL_BLOCKLIST` | Comma-separated IP addresses and domains used for local IOC matching |
 | `EMAIL_TRUSTED_AUTHSERV_IDS` | Authentication service identifiers for controlled, independently trusted email sources |
 
@@ -714,13 +691,20 @@ Email metadata may contain personally identifiable information. Investigation re
 
 ## Testing
 
-Run the included automated tests:
+From the repository root, with the app dependencies installed, run:
 
 ```bash
-python3 -m unittest discover -s tests -v
+python -m unittest discover -s calebsec_siem_pro/tests -p 'test_email_*.py' -v
+python -m pytest calebsec_siem_pro/tests
 ```
 
-The module includes parser and integration tests covering authentication results, IP extraction, database operations, installer behavior, and security controls.
+The email tests cover parsing, authenticated dashboard access, CSRF validation, pasted headers, file upload, SQLite persistence, alert and case creation, and JSON export.
+
+## Render
+
+Use the repository root as the service root so the app can read the shared `templates/`, `static/`, and `sample_logs/` directories. For a Blueprint, select `calebsec_siem_pro/render.yaml` as the Blueprint file path. For a manually configured service, use the build and start commands from that file.
+
+Render's free plan uses ephemeral storage, so SQLite investigations reset after a redeploy or restart. For persistent investigations, attach a disk to a paid service and point `SIEM_DB_PATH` to a file on that disk, such as `/var/data/siem.db`. If the service already has SIEM data you want to keep, back up and migrate the existing database before switching paths. See [Render persistent disks](https://render.com/docs/disks).
 
 ## Current Limitations
 

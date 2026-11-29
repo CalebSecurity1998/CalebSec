@@ -1,7 +1,8 @@
+import os
 import sqlite3
 from datetime import datetime
 
-DB = "siem.db"
+DB = os.getenv("SIEM_DB_PATH") or "siem.db"
 
 
 def connect():
@@ -66,6 +67,17 @@ def init_db():
         actor TEXT,
         action TEXT,
         details TEXT
+    )
+    """)
+
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS email_investigations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created TEXT NOT NULL,
+        actor TEXT NOT NULL,
+        result TEXT NOT NULL,
+        alert_id INTEGER,
+        case_id INTEGER
     )
     """)
 

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>CalebSec | Email Header Analysis</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #08111f; color: #e5e7eb; font: 15px system-ui, sans-serif; }
+        header { display: flex; justify-content: space-between; gap: 16px; padding: 20px 5%; background: #0f172a; border-bottom: 1px solid #334155; }
+        main { max-width: 1200px; margin: auto; padding: 28px; }
+        section { background: #0f172a; border: 1px solid #334155; border-radius: 16px; padding: 20px; margin: 16px 0; }
+        h1, h2, h3 { color: #f8fafc; }
+        a { color: #60a5fa; }
+        p, small { color: #94a3b8; }
+        label, .submit { display: block; }
+        textarea { width: 100%; min-height: 190px; background: #08111f; color: inherit; border: 1px solid #475569; border-radius: 8px; padding: 12px; font: 13px monospace; }
+        input { max-width: 100%; margin: 10px 0; }
+        button { background: #2563eb; color: white; border: 0; padding: 10px 18px; border-radius: 8px; cursor: pointer; margin: 8px 8px 0 0; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+        .metric { padding: 16px; background: #1e293b; border-radius: 10px; overflow-wrap: anywhere; }
+        .metric strong { display: block; font-size: 24px; margin-top: 8px; }
+        pre, td, li { white-space: pre-wrap; overflow-wrap: anywhere; }
+        dd { overflow-wrap: anywhere; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { text-align: left; padding: 10px; border-bottom: 1px solid #334155; }
+        .error { color: #fca5a5; }
+        .scroll { overflow: auto; }
+    </style>
+</head>
+<body>
+    <header>
+        <strong>CalebSec / Investigation Console</strong>
+        <a href="/">Dashboard</a>
+    </header>
+    <main>
+        <h1>Email Header Analysis</h1>
+        <p>Inspect reported authentication results, delivery hops, and sender indicators.</p>
+        <section aria-label="Analyze email headers">
+            <form method="post" enctype="multipart/form-data" action="/email-analysis">
+                <input type="hidden" name="csrf" value="{{ csrf_token }}">
+                <label for="headers">Paste raw headers</label>
+                <textarea id="headers" name="headers" placeholder="From: ...&#10;Received: ...&#10;Authentication-Results: ..."></textarea>
+                <label for="upload">Or upload an .eml or .txt file. An upload takes precedence and only its headers are analyzed.</label>
+                <input id="upload" name="upload" type="file" accept=".eml,.txt">
+                <button class="submit" type="submit">Analyze headers</button>
+            </form>
+            {% if error %}
+            <p class="error" role="alert">{{ error }}</p>
+            {% endif %}
+            <small>CalebSec saves investigation results in SQLite. Use sample messages on public demo instances.</small>
+        </section>
+
+        {% if result %}
+        <section>
+            <h2>Investigation #{{ ident }}</h2>
+            <p>{{ result.subject }}</p>
+            <div class="grid">
+                <div class="metric">Risk score<strong>{{ result.score }}/100</strong>{{ result.severity }}</div>
+                {% for method, status in result.statuses.items() %}
+                <div class="metric">{{ method|upper }}<strong>{{ status }}</strong></div>
+                {% endfor %}
+            </div>
+            <p>The risk score is a heuristic estimate. Authentication and routing headers can be forged.</p>
+            <h3>Findings</h3>
+            <ul>
+                {% for finding in result.findings %}
+                <li>{{ finding.label }} (+{{ finding.points }})</li>
+                {% else %}
+                <li>No configured rule triggered.</li>
+                {% endfor %}
+            </ul>
+            <h3>Sender metadata</h3>
+            <dl>
+                <dt>From</dt><dd>{{ result.from|join(', ') or '—' }}</dd>
+                <dt>Reply-To</dt><dd>{{ result.reply_to|join(', ') or '—' }}</dd>
+                <dt>Return-Path</dt><dd>{{ result.return_path|join(', ') or '—' }}</dd>
+                <dt>Message-ID</dt><dd>{{ result.message_id or '—' }}</dd>
+                <dt>Date</dt><dd>{{ result.date or '—' }}</dd>
+            </dl>
+            <h3>Reported authentication</h3>
+            {% for authentication in result.authentication %}
+            <pre>{{ authentication.raw }}</pre>
+            {% else %}
+            <p>No Authentication-Results header.</p>
+            {% endfor %}
+            <h3>Reported relay timeline (oldest first)</h3>
+            {% for hop in result.relays %}
+            <div class="metric">
+                <small>{{ hop.timestamp or 'Unknown timestamp' }} · Delay {{ hop.delay_seconds if hop.delay_seconds is not none else 'unknown' }} seconds</small>
+                <pre>{{ hop.raw }}</pre>
+            </div>
+            {% else %}
+            <p>No Received headers.</p>
+            {% endfor %}
+            <h3>Extracted indicators</h3>
+            <pre>{{ result.indicators|join('\n') }}</pre>
+            <p>IP addresses indicate possible relay hosts.</p>
+            <form method="post" action="/email-analysis/{{ ident }}/escalate">
+                <input type="hidden" name="csrf" value="{{ csrf_token }}">
+                <button type="submit" name="action" value="alert">Create SOC alert</button>
+                <button type="submit" name="action" value="case">Create case and alert</button>
+            </form>
+            <p>Alert {{ alert or 'pending' }} · Case {{ case or 'pending' }}</p>
+            <a href="/email-analysis/{{ ident }}/export">Export investigation JSON</a>
+        </section>
+        {% endif %}
+
+        <section>
+            <h2>Recent investigations</h2>
+            <div class="scroll">
+                <table>
+                    <thead>
+                        <tr><th>ID</th><th>Created (UTC)</th><th>Subject</th><th>Score</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for item in history %}
+                        <tr>
+                            <td><a href="/email-analysis?ident={{ item.id }}">{{ item.id }}</a></td>
+                            <td>{{ item.created }}</td>
+                            <td>{{ item.subject }}</td>
+                            <td>{{ item.score }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4">No investigations yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

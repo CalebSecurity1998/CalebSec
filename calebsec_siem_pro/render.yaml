@@ -3,8 +3,8 @@ services:
     name: calebsec
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    buildCommand: pip install -r calebsec_siem_pro/requirements.txt
+    startCommand: cd calebsec_siem_pro && uvicorn main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: DEMO_MODE
         value: "true"

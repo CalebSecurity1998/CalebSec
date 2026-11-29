@@ -27,6 +27,8 @@ from datetime import datetime, timedelta
 from collections import Counter, defaultdict, deque
 from pathlib import Path
 
+import database
+from email_analysis.router import build_router as build_email_router
 from detection import run_all_detections, mitre_heatmap
 from database import (
     init_db,
@@ -162,6 +164,16 @@ def protected_admin_action(
 ):
     enforce_rate_limit(request)
     return admin
+
+
+app.include_router(build_email_router(
+    templates,
+    database,
+    require_admin_session,
+    protected_admin_action,
+    get_csrf_token,
+    validate_csrf_token,
+))
 
 
 def seed_demo_data_if_needed():
