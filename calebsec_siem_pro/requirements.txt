@@ -5,3 +5,5 @@ python-multipart
 itsdangerous
 pyyaml
 pytest
+requests>=2.32.4,<3
+dnspython>=2.6,<3
