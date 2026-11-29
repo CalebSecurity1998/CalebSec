@@ -72,6 +72,85 @@ Each lookup produces:
 
 ---
 
+## Threat Intelligence Integrations
+
+CalebSec integrates external threat intelligence providers to support Security Operations Center (SOC) investigations, Indicator of Compromise (IOC) analysis, and reputation-based threat assessment.
+
+### Supported Providers
+
+| Provider | Integration | Capabilities |
+|---|---|---|
+| VirusTotal | REST API v3 | IP, domain, and file hash reputation analysis |
+| AbuseIPDB | REST API v2 | IP reputation, abuse confidence scoring, and reported malicious activity |
+| Spamhaus | DNS/DQS | ZEN IP blocklist and DBL domain reputation lookups |
+
+### Threat Intelligence Features
+
+- On-demand IOC reputation lookups
+- External threat intelligence enrichment
+- Centralized threat intelligence dashboard
+- Provider configuration status indicators
+- API response caching and rate limiting
+- Secure environment-based API key management
+- Administrator authentication and CSRF protection
+- Provider error handling
+
+### Architecture
+
+The threat intelligence module is integrated directly into CalebSec's FastAPI backend, providing a centralized interface for investigating potentially malicious indicators using multiple intelligence sources.
+
+### Configuration
+
+Configure the following environment variables in your deployment environment:
+
+| Environment Variable | Description |
+|---|---|
+| `VIRUSTOTAL_API_KEY` | VirusTotal API authentication key |
+| `ABUSEIPDB_API_KEY` | AbuseIPDB API authentication key |
+| `SPAMHAUS_DQS_KEY` | Spamhaus Data Query Service key |
+
+API credentials must never be committed to the source code repository.
+
+### Threat Intelligence Dashboard
+
+Access the dashboard at:
+
+https://calebsec.onrender.com/threat-intelligence
+
+Administrator authentication is required.
+
+### SOC Use Cases
+
+- Malicious IP address investigation
+- Suspicious domain reputation analysis
+- Malware file hash investigation
+- Incident response and alert triage
+- Threat intelligence correlation
+- IOC validation
+
+### Security Framework Alignment
+
+These capabilities support security investigation workflows associated with:
+
+- MITRE ATT&CK
+- NIST Cybersecurity Framework 2.0
+- Cyber Threat Intelligence (CTI)
+- Security Information and Event Management (SIEM)
+- Security Operations Center (SOC) workflows
+
+### Implementation Status
+
+- [x] VirusTotal API integration
+- [x] AbuseIPDB API integration
+- [x] Spamhaus reputation integration
+- [x] Threat intelligence dashboard
+- [x] Secure API credential management
+- [x] API caching and rate limiting
+- [x] Administrator access controls
+- [ ] Live provider connectivity validation
+- [ ] Automatic alert enrichment
+- [ ] Persistent threat intelligence history
+
 ## MITRE ATT&CK Mapping
 
 Alerts and suspicious behaviors are mapped to MITRE ATT&CK techniques such as:
